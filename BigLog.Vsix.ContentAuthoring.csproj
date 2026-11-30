@@ -61,7 +61,12 @@
 		<PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.14" />
 		<PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.14" />
 	</ItemGroup>
-	<ItemGroup>
+
+	<ItemGroup Condition="Exists('..\BigLog.Localization.Translate\BigLog.Localization.Translate.csproj')">
 		<ProjectReference Include="..\BigLog.Localization.Translate\BigLog.Localization.Translate.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Condition="!Exists('..\BigLog.Localization.Translate\BigLog.Localization.Translate.csproj')">
+		<PackageReference Include="BigLog.Localization.Translate" Version="*" />
 	</ItemGroup>
 </Project>

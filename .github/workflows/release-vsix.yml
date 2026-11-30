@@ -14,8 +14,18 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout VSIX repository
         uses: actions/checkout@v5
+        with:
+          path: BigLog.Vsix.ContentAuthoring
+
+      - name: Checkout BigLog.Localization.Translate repository
+        uses: actions/checkout@v5
+        with:
+          repository: BigLog-me/BigLog.Localization.Translate
+          path: BigLog.Localization.Translate
+          # If BigLog.Localization.Translate is a private repo, uncomment the line below and add a PAT secret:
+          # token: ${{ secrets.REPO_ACCESS_TOKEN }}
 
       - name: Extract version from Git tag
         id: get_version
