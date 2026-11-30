@@ -68,42 +68,20 @@ jobs:
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
-          $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
+          $vssdkBin = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin"
+          $publisher = Join-Path $vssdkBin "VsixPublisher.exe"
 
-          # Read publisher ID from publishManifest.json
-          $manifest = Get-Content "BigLog.Vsix.ContentAuthoring\publishManifest.json" -Raw | ConvertFrom-Json
-          $publisherName = $manifest.publisher
+          # Inspect VsixPublisher binaries to print exact _apis/gallery routes and OIDC strings
+          $matches = Get-ChildItem -Path $vssdkBin -Filter "*.dll" -Recurse | Select-String -Pattern "_apis/gallery/[a-zA-Z0-9/_-]+" -AllMatches
+          $routes = $matches.Matches.Value | Sort-Object -Unique
+          Write-Host "Discovered Marketplace API routes: $($routes -join ', ')"
 
-          # Request GitHub OIDC token using Marketplace audience
-          $oidcResponse = Invoke-RestMethod `
-            -Uri "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)&audience=://visualstudio.com" `
-            -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }
-          $oidcToken = $oidcResponse.value
+          $exeMatches = Select-String -Path $publisher -Pattern "_apis/gallery/[a-zA-Z0-9/_-]+" -AllMatches
+          $exeRoutes = $exeMatches.Matches.Value | Sort-Object -Unique
+          Write-Host "Discovered EXE routes: $($exeRoutes -join ', ')"
 
-          # Exchange OIDC token without following HTML sign-in redirects
-          $response = Invoke-WebRequest `
-            -Method Post `
-            -Uri "https://visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1" `
-            -Headers @{
-              Authorization = "Bearer $oidcToken"
-              Accept        = "application/json; api-version=7.2-preview.1"
-              "X-TFS-FedAuthRedirect" = "Suppress"
-            } `
-            -ContentType "application/json" `
-            -Body (@{ publisherName = $publisherName } | ConvertTo-Json -Compress) `
-            -SkipHttpErrorCheck
-
-          Write-Host "HTTP Status: $($response.StatusCode)"
-          if ($response.StatusCode -ne 200) {
-            Write-Host "Response Content: $($response.Content)"
-            throw "Marketplace token exchange failed with status $($response.StatusCode)"
-          }
-
-          $json = $response.Content | ConvertFrom-Json
-          $sessionToken = if ($json -is [string]) { $json } elseif ($json.token) { $json.token } elseif ($json.value) { $json.value } else { $json }
-
-          & $publisher publish `
-            -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
-            -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
-            -personalAccessToken "$sessionToken" `
-            -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
+          # Also check audience strings in VsixPublisher.exe
+          $audMatches = Select-String -Path $publisher -Pattern "(marketplace\.visualstudio\.com|AzureADTokenExchange|api://[a-zA-Z0-9._-]+)" -AllMatches
+          Write-Host "Discovered audiences: $(($audMatches.Matches.Value | Sort-Object -Unique) -join ', ')"
+          
+          throw "Diagnostic stop: copy the discovered routes and audiences above"
