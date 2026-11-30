@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../BigLog.Localization.Translate/BigLog.Localization.Translate.csproj" />
+  <Project Path="BigLog.Vsix.ContentAuthoring.csproj">
+    <Deploy />
+  </Project>
+</Solution>

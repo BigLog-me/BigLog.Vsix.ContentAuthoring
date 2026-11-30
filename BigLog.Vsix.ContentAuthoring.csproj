@@ -1,0 +1,67 @@
+﻿<Project Sdk="Microsoft.VisualStudio.Sdk.Build">
+	<PropertyGroup>
+		<PackageId>BigLog.Vsix.ContentAuthoring</PackageId>
+		<Version>1.0.4</Version>
+		<Authors>BigLog.me</Authors>
+		<Description>
+			This Visual Studio extension intended to speed up writing of multi-language software help and documentation both for AI and human usage.
+			It works with *".content.html"* and *".help.html"* files and adds a few tags to distinguish
+			multi-language content, to import subordinated content, to manage variables and to filter authorization policy
+			restricted content.
+			When the translation services attached, this extention allows to fill automatically multi-language content for a few
+			target cultures from one source; or to get translations from a few source languages
+			to one target to select the best translation or to compile it from a few sources.
+		</Description>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageReadmeFile>ReadMe.md</PackageReadmeFile>
+		<RepositoryUrl>https://github.com</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		
+		<TargetFrameworks>vs18_11</TargetFrameworks>
+		<ExtensionType>VisualStudio.Extensibility</ExtensionType>
+		<LangVersion>latest</LangVersion>
+		<Nullable>enable</Nullable>
+		<SignAssembly>True</SignAssembly>
+		<AssemblyOriginatorKeyFile>Key.snk</AssemblyOriginatorKeyFile>
+		<CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
+		<GenerateVSIXContainer>true</GenerateVSIXContainer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Remove="UI\ImportPickerControl.xaml" />
+		<None Remove="UI\VariablePickerControl.xaml" />
+		<None Remove="UI\CompareTranslationsControl.xaml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="UI\ImportPickerControl.xaml">
+			<Generator></Generator>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</EmbeddedResource>
+		<EmbeddedResource Include="UI\VariablePickerControl.xaml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</EmbeddedResource>
+		<EmbeddedResource Include="UI\CompareTranslationsControl.xaml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="translator.config.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<IncludeInVSIX>true</IncludeInVSIX>
+		</Content>
+		<Content Include="License.txt">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+			<IncludeInVSIX>true</IncludeInVSIX>
+		</Content>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.14" />
+		<PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.14" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\BigLog.Localization.Translate\BigLog.Localization.Translate.csproj" />
+	</ItemGroup>
+</Project>

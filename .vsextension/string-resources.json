@@ -1,0 +1,19 @@
+{
+  "ContentAuthoring.ContextSubMenu.DisplayName": "Help & Content Authoring...",
+  "ContentAuthoring.InsertImport.DisplayName": "Import...",
+  "ContentAuthoring.InsertImport.TooltipText": "Tag import src=\"...\" allows to insert content of subordinated files like child components help etc.",
+  "ContentAuthoring.InsertVariable.DisplayName": "Variable...",
+  "ContentAuthoring.InsertVariable.TooltipText": "Use variables to set named values in edited html file and its subordinated files.",
+  "ContentAuthoring.FillMissingLanguages.DisplayName": "Fill missing languages",
+  "ContentAuthoring.FillMissingLanguages.TooltipText": "Auto-fill content for languages listed in translate.config.json based on the first available content",
+  "ContentAuthoring.CompareTranslations.DisplayName": "Show translation variants...",
+  "ContentAuthoring.CompareTranslations.TooltipText": "Offers translation variants for the language content based on other existing texts and available translation services",
+  "ContentAuthoring.SnippetAuthorizeView.DisplayName": "<authorize-view>",
+  "ContentAuthoring.SnippetAuthorizeView.TooltipText": "Mark the content, restricted for unauthorized users with tag authorize-view. Add policy attribute to mention allowed roles and policies, comma-separated",
+  "ContentAuthoring.SnippetVariables.DisplayName": "<variables>",
+  "ContentAuthoring.SnippetVariables.TooltipText": "Use variables to set named values in edited html file and its subordinated files.",
+  "ContentAuthoring.SnippetMultiLanguage.DisplayName": "<multi-language-contents>",
+  "ContentAuthoring.SnippetMultiLanguage.TooltipText": "Use the multi-language content block to provide content on a few supported languages."
+}
+// https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/ship/localize-extensions?view=visualstudio
+

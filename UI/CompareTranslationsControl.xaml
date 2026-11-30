@@ -1,0 +1,67 @@
+﻿<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:vs="http://schemas.microsoft.com/visualstudio/extensibility/2022/xaml"
+              xmlns:vsfx="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
+              xmlns:vsui="clr-namespace:Microsoft.VisualStudio.Extensibility.UI.Xaml;assembly=Microsoft.VisualStudio.Shell.15.0">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12">
+            <TextBlock Text="{Binding TargetCultureText}"
+                       Foreground="{DynamicResource {x:Static vsfx:VsBrushes.WindowTextKey}}" Margin="0,6,0,6" />
+
+            <TextBlock Text="Select a row and click OK to replace the entire block, or highlight any phrase above and press Ctrl+C."
+                       Foreground="{DynamicResource {x:Static vsfx:VsBrushes.WindowTextKey}}" Margin="0,6,0,6" />
+
+            <ListBox ItemsSource="{Binding Candidates}"
+                 SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                 Style="{DynamicResource {x:Static vsfx:VsResourceKeys.ThemedDialogListBoxStyleKey}}"
+                 HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderThickness="0,0,0,1" Padding="6">
+                            <DockPanel LastChildFill="True">
+                                <StackPanel DockPanel.Dock="Left" Width="150" Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding ScoreDisplay}" />
+                                    <TextBlock Text="{Binding SourcesDisplay}" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <TextBox Text="{Binding Text, Mode=OneWay}"
+                                     IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0"
+                                     Style="{DynamicResource {x:Static vsfx:VsResourceKeys.TextBoxStyleKey}}" FontSize="12"/>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Centered spinner overlay shown only while SpinnerVisibility == Visible -->
+            <Border Visibility="{Binding SpinnerVisibility}"
+                Background="#66000000" IsHitTestVisible="True">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ProgressBar IsIndeterminate="True" Width="120" Height="4" />
+                    <TextBlock Text="Loading options..." HorizontalAlignment="Center" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"  Margin="0,12,0,0">
+                <Button Command="{Binding ShowOptionsCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{DynamicResource {x:Static vsfx:VsResourceKeys.ThemedDialogButtonStyleKey}}"
+                    Padding="4,3,4,3" Margin="4,12,4,12">
+                    <StackPanel Orientation="Horizontal">
+                        <vsui:Image Source="translate" Width="16" Height="16" Margin="0,0,6,0" />
+                        <TextBlock Text="Show Options" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Content="Apply" Command="{Binding ApplyOptionCommand}"
+                    Style="{DynamicResource {x:Static vsfx:VsResourceKeys.ThemedDialogButtonStyleKey}}"
+                    IsEnabled="{Binding CanApplyOption}" Padding="4,3,4,3" Margin="4,12,4,12">
+                    <StackPanel Orientation="Horizontal">
+                        <vsui:Image Source="ok" Width="16" Height="16" Margin="0,0,6,0" />
+                        <TextBlock Text="Apply" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</DataTemplate>
+
+ 

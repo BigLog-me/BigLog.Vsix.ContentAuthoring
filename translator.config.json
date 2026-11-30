@@ -1,0 +1,18 @@
+{
+  "Languages": ["en", "es", "uk", "bs", "de"],
+  "Google": {
+    "JsonCredentials": "googlecredentials.json",
+    "TranslatorKey": ""
+  },
+  "Microsoft": {
+    "Translator": {
+      "Key": "",
+      "Key1": "",
+      "Region": "westeurope",
+      "Endpoint": "https://api.cognitive.microsofttranslator.com/"
+    }
+  },
+  "Deepl": {
+    "Key": ""
+  }
+}
