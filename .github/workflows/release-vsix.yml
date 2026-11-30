@@ -83,7 +83,7 @@ jobs:
           # Exchange OIDC token without following HTML sign-in redirects
           $response = Invoke-WebRequest `
             -Method Post `
-            -Uri "https://://visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1" `
+            -Uri "https://visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1" `
             -Headers @{
               Authorization = "Bearer $oidcToken"
               Accept        = "application/json; api-version=7.2-preview.1"
