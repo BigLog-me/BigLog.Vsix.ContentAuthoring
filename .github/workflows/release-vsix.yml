@@ -63,19 +63,23 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Inspect VsixPublisher OIDC method
+      - name: Inspect VsixPublisher OIDC via Reflection
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
 
-          $bytes = [System.IO.File]::ReadAllBytes($publisher)
-          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
-          $matches = [regex]::Matches($ascii, '[\x20-\x7E]{6,}')
-          foreach ($m in $matches) {
-            if ($m.Value -match '(_apis/gallery|VsixPub0047|FederatedCredential|audience|api-version|ACTIONS_ID_TOKEN)') {
-              Write-Host $m.Value
+          # Check VsixPublisher.exe help for any URL override flags
+          & $publisher publish -?
+
+          # Load VsixPublisher assembly via .NET runtime (auto-extracts compressed single-file bundle)
+          $asm = [System.Reflection.Assembly]::LoadFrom($publisher)
+          $types = $asm.GetTypes() | Where-Object { $_.FullName -match 'Publish|Oidc|Token|Gallery' }
+          foreach ($t in $types) {
+            Write-Host "Type: $($t.FullName)"
+            $t.GetMethods([System.Reflection.BindingFlags]'Public,NonPublic,Instance,Static,DeclaredOnly') | ForEach-Object {
+              Write-Host "  Method: $($_.Name)"
             }
           }
-          throw "Diagnostic stop: copy the matching strings above"
+          throw "Diagnostic stop: copy output above"
