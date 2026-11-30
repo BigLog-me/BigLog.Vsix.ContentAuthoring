@@ -24,8 +24,6 @@ jobs:
         with:
           repository: BigLog-me/BigLog.Localization.Translate
           path: BigLog.Localization.Translate
-          # If BigLog.Localization.Translate is a private repo, uncomment the line below and add a PAT secret:
-          # token: ${{ secrets.REPO_ACCESS_TOKEN }}
 
       - name: Extract version from Git tag
         id: get_version
@@ -49,13 +47,13 @@ jobs:
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $msbuild = Join-Path $vsPath "MSBuild\Current\Bin\MSBuild.exe"
           
-          & $msbuild "BigLog.Vsix.ContentAuthoring.csproj" /restore /p:Configuration=Release /p:DeployExtension=false /p:Version=${{ steps.get_version.outputs.version }}
+          & $msbuild "BigLog.Vsix.ContentAuthoring\BigLog.Vsix.ContentAuthoring.csproj" /restore /p:Configuration=Release /p:DeployExtension=false /p:Version=${{ steps.get_version.outputs.version }}
 
       - name: Locate built VSIX file
         id: find_vsix
         shell: pwsh
         run: |
-          $vsix = Get-ChildItem -Path "bin\Release" -Filter "*.vsix" -Recurse | Select-Object -First 1
+          $vsix = Get-ChildItem -Path "BigLog.Vsix.ContentAuthoring\bin\Release" -Filter "*.vsix" -Recurse | Select-Object -First 1
           if (-not $vsix) { throw "VSIX file not found!" }
           echo "vsix_path=$($vsix.FullName)" >> $env:GITHUB_OUTPUT
 
@@ -74,6 +72,6 @@ jobs:
           
           & $publisher publish `
             -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
-            -publishManifest "publishManifest.json" `
+            -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
             -oidc `
             -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
