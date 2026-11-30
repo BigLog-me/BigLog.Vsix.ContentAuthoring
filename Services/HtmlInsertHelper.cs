@@ -31,11 +31,6 @@ namespace BigLog.Vsix.ContentAuthoring.Services
             {
                 ITextDocumentEditor editableDoc = textView.Document.AsEditable(batch);
                 editableDoc.Replace(selection, replacement);
-                // Create TextPosition from the original ITextDocumentSnapshot (textView.Document)
-                TextPosition newCaretPosition = new(textView.Document, newCaretOffset);
-                // Position the caret inside the inserted tag
-                ITextViewEditor editableView = textView.AsEditable(batch);
-                editableView.SetSelections([new Selection(newCaretPosition, newCaretPosition, newCaretPosition)]);
             }, token);
         }
     }

@@ -16,7 +16,7 @@ namespace BigLog.Vsix.ContentAuthoring
         {
             Metadata = new(
                     id: "BigLog.Vsix.ContentAuthoring.d0cdf22c-7c30-4721-beb5-29eb8f106dec",
-                    version: new Version(1, 0, 4, 0),
+                    version: this.ExtensionAssemblyVersion,
                     publisherName: "BigLog.me",
                     displayName: "BigLog.Vsix.ContentAuthoring",
                     description: "Multi-language translation, import and variable picker for .help.html and .content.html files")

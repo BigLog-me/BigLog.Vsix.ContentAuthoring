@@ -4,7 +4,7 @@ This Visual Studio extension intended to speed up writing of multi-language soft
 It works with *".content.html"* and *".help.html"* files and adds a few tags to distinguish 
 multi-language content, to import subordinated content, to manage variables and to filter authorization policy
 restricted content.
-When the translation services attached, this extention allows to fill automatically multi-language content for a few 
+When the translation services attached, this extension allows to fill automatically multi-language content for a few 
 target cultures from one source; or to get translations from a few source languages 
 to one target to select the best translation or to compile it from a few sources.
 
@@ -89,6 +89,12 @@ To get translations from a few source languages right-click inside target `langu
 the *Show translation variants* command. Select one best translation, or compile text from a few sources.
 
 
+
+When extension is just installed, verify that it is enabled and restart the Visual Studio. 
+Ensure that the HTML Editor is selected as default for html files.
+Find the installed extension in C:\Program Files\Microsoft Visual Studio\<Number>\<Edition>\Common7\IDE\VSExtensions\. Open
+some newest randomly named folder (e.g., abc123de.fgh) and check that BigLog.Vsix.ContentAuthoring.dll exists. 
+Update translator.config.json and copy your jsoncredentials.json to the same directory if needed.
 
 
 

@@ -14,7 +14,7 @@
 		</Description>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>ReadMe.md</PackageReadmeFile>
-		<RepositoryUrl>https://github.com</RepositoryUrl>
+		<RepositoryUrl>https://github.com/BigLog-me/BigLog.Vsix.ContentAuthoring</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		
 		<TargetFrameworks>vs18_11</TargetFrameworks>

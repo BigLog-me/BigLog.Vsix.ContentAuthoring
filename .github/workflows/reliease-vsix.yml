@@ -1,0 +1,69 @@
+name: Build and Publish VSIX
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract version from Git tag
+        id: get_version
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+            throw "Tag '$env:GITHUB_REF_NAME' must follow semantic versioning (e.g., v1.0.0)."
+          }
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and Build VSIX (Release)
+        run: |
+          msbuild BigLog.Vsix.ContentAuthoring\BigLog.Vsix.ContentAuthoring.csproj /restore /p:Configuration=Release /p:DeployExtension=false /p:Version=${{ steps.get_version.outputs.version }}
+
+      - name: Locate built VSIX file
+        id: find_vsix
+        shell: pwsh
+        run: |
+          $vsix = Get-ChildItem -Path "BigLog.Vsix.ContentAuthoring\bin\Release" -Filter "*.vsix" -Recurse | Select-Object -First 1
+          if (-not $vsix) { throw "VSIX file not found!" }
+          echo "vsix_path=$($vsix.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Create GitHub Release and attach VSIX
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.find_vsix.outputs.vsix_path }}
+          generate_release_notes: true
+
+      - name: Publish to Visual Studio Marketplace (Secretless OIDC)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
+          
+          & $publisher publish `
+            -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
+            -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
+            -oidc `
+            -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
+
+

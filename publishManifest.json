@@ -1,0 +1,13 @@
+{
+  "$schema": "http://schemastore.org",
+  "categories": [ "Visual Studio Extensions" ],
+  "identity": {
+    "internalName": "bgca0014"
+  },
+  "overview": "ReadMe.md",
+  "priceCategory": "free",
+  "publisher": "BigLog-me",
+  "private": false,
+  "qna": true,
+  "repo": "https://github.com"
+}

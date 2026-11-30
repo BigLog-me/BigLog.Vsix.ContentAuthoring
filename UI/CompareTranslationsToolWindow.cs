@@ -24,8 +24,9 @@ namespace BigLog.Vsix.ContentAuthoring.UI
             Placement = ToolWindowPlacement.Floating,
             DockDirection = Dock.Bottom,
             AllowAutoCreation = true,
-            VisibleWhen = ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName,
-                @"\.(content|help)\.html$"),
+            // Hangs on Experimental Instance
+            //VisibleWhen = ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName,
+            //    @"\.(content|help)\.html$"),
         };
 
         public override Task<IRemoteUserControl> GetContentAsync(CancellationToken cancellationToken) =>
