@@ -63,7 +63,7 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
- - name: Publish to Visual Studio Marketplace
+      - name: Publish to Visual Studio Marketplace
         uses: microsoft/vsmarketplace-publish@v1
         with:
           vsixPath: ${{ steps.find_vsix.outputs.vsix_path }}
