@@ -63,9 +63,48 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Publish to Visual Studio Marketplace
-        uses: microsoft/vsmarketplace-publish@v1
-        with:
-          vsixPath: ${{ steps.find_vsix.outputs.vsix_path }}
-          manifestPath: BigLog.Vsix.ContentAuthoring\publishManifest.json
-          oidc: true
+      - name: Publish to Visual Studio Marketplace (OIDC)
+        shell: pwsh
+        run: |
+          # 1. Request GitHub OIDC token with Azure AD / Marketplace exchange audience
+          $oidcResponse = Invoke-RestMethod `
+            -Uri "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)&audience=api://AzureADTokenExchange" `
+            -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }
+          $oidcToken = $oidcResponse.value
+
+          # 2. Read publisher ID from publishManifest.json
+          $manifest = Get-Content "BigLog.Vsix.ContentAuthoring\publishManifest.json" -Raw | ConvertFrom-Json
+          $publisherName = $manifest.publisher
+
+          # 3. Exchange OIDC token for short-lived Marketplace session token with explicit api-version
+          $exchangeResponse = Invoke-RestMethod `
+            -Method Post `
+            -Uri "https://visualstudio.com" `
+            -Headers @{
+              Authorization = "FederatedToken $oidcToken"
+              Accept        = "application/json; api-version=7.2-preview.1"
+            } `
+            -ContentType "application/json" `
+            -Body (@{ publisherName = $publisherName } | ConvertTo-Json -Compress)
+
+          # Extract only the short token string (never pass a whole object to VsixPublisher.exe)
+          $sessionToken = if ($exchangeResponse -is [string] -and $exchangeResponse.Length -lt 4096) {
+            $exchangeResponse.Trim('"')
+          } else {
+            $exchangeResponse.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value.Length -lt 4096 } | Select-Object -First 1 -ExpandProperty Value
+          }
+
+          if (-not $sessionToken) {
+            throw "Failed to extract short session token. Type: $($exchangeResponse.GetType().FullName)"
+          }
+
+          # 4. Publish using VsixPublisher.exe
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
+          
+          & $publisher publish `
+            -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
+            -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
+            -personalAccessToken "$sessionToken" `
+            -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
