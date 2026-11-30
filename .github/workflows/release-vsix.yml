@@ -63,25 +63,20 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Inspect VsixPublisher UTF-16 strings
+       - name: Inspect VsixPublisher OIDC method
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
-          $vssdkBin = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin"
+          $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
 
-          $files = Get-ChildItem -Path $vssdkBin -Include "*.exe","*.dll" -Recurse
-          foreach ($f in $files) {
-            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
-            $utf16 = [System.Text.Encoding]::Unicode.GetString($bytes)
-            $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
-            
-            foreach ($text in @($utf16, $ascii)) {
-              $m = [regex]::Matches($text, '(_apis/[a-zA-Z0-9/._-]+|VsixPub0047|Federated[a-zA-Z0-9]*|audience=[a-zA-Z0-9.:/_-]+)')
-              if ($m.Count -gt 0) {
-                $vals = $m.Value | Sort-Object -Unique
-                Write-Host "$($f.Name): $($vals -join ', ')"
-              }
+          # Print all UTF-16LE user strings from VsixPublisher.exe containing gallery, token, oidc, api-version, or Federated
+          $bytes = [System.IO.File]::ReadAllBytes($publisher)
+          $utf16 = [System.Text.Encoding]::Unicode.GetString($bytes)
+          $matches = [regex]::Matches($utf16, '[\x20-\x7E]{6,}')
+          foreach ($m in $matches) {
+            if ($m.Value -match '(gallery|token|oidc|api-version|Federated|audience|Bearer|publisher)') {
+              Write-Host $m.Value
             }
           }
-          throw "Diagnostic stop: copy the output lines above"
+          throw "Diagnostic stop: copy the matching strings above"
