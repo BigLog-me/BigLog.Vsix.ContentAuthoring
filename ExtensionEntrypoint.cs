@@ -1,7 +1,6 @@
 using BigLog.Vsix.ContentAuthoring.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.Extensibility;
-using System;
 
 namespace BigLog.Vsix.ContentAuthoring
 {
