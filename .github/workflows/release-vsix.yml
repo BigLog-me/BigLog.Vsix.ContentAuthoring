@@ -31,7 +31,7 @@ jobs:
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
-            throw "Tag '$env:GITHUB_REF_NAME' must follow semantic versioning (e.g., v1.0.5)."
+            throw "Tag '$env:GITHUB_REF_NAME' must follow semantic versioning (e.g., v1.0.13)."
           }
           echo "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -57,20 +57,13 @@ jobs:
           if (-not $vsix) { throw "VSIX file not found!" }
           echo "vsix_path=$($vsix.FullName)" >> $env:GITHUB_OUTPUT
 
-      - name: Create GitHub Release and attach VSIX
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ steps.find_vsix.outputs.vsix_path }}
-          generate_release_notes: true
-
-       - name: Inspect VsixPublisher OIDC method
+      - name: Inspect VsixPublisher OIDC method
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
 
-          # Print all UTF-16LE user strings from VsixPublisher.exe containing gallery, token, oidc, api-version, or Federated
           $bytes = [System.IO.File]::ReadAllBytes($publisher)
           $utf16 = [System.Text.Encoding]::Unicode.GetString($bytes)
           $matches = [regex]::Matches($utf16, '[\x20-\x7E]{6,}')
