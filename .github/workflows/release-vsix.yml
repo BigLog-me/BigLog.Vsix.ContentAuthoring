@@ -63,9 +63,34 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Publish to Visual Studio Marketplace (Secretless OIDC)
+      - name: Publish to Visual Studio Marketplace (OIDC Workaround for VsixPub0047)
         shell: pwsh
         run: |
+          # 1. Request GitHub OIDC token with Marketplace audience
+          $oidcResponse = Invoke-RestMethod `
+            -Uri "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)&audience=marketplace.visualstudio.com" `
+            -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }
+          $oidcToken = $oidcResponse.value
+
+          # 2. Read publisher ID from publishManifest.json
+          $manifest = Get-Content "BigLog.Vsix.ContentAuthoring\publishManifest.json" -Raw | ConvertFrom-Json
+          $publisherName = $manifest.publisher
+
+          # 3. Exchange OIDC token for short-lived Marketplace session token with explicit api-version
+          $exchangeResponse = Invoke-RestMethod `
+            -Method Post `
+            -Uri "https://visualstudio.com" `
+            -Headers @{
+              Authorization = "FederatedToken $oidcToken"
+              Accept        = "application/json; api-version=7.2-preview.1"
+            } `
+            -ContentType "application/json" `
+            -Body (@{ publisherName = $publisherName } | ConvertTo-Json)
+
+          # Extract the returned token property (handles either 'token' or 'value' depending on response contract)
+          $sessionToken = if ($exchangeResponse.token) { $exchangeResponse.token } elseif ($exchangeResponse.value) { $exchangeResponse.value } else { $exchangeResponse }
+
+          # 4. Publish using VsixPublisher.exe with the short-lived session token
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
@@ -73,5 +98,5 @@ jobs:
           & $publisher publish `
             -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
             -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
-            -oidc `
+            -personalAccessToken $sessionToken `
             -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
