@@ -63,25 +63,25 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Publish to Visual Studio Marketplace (OIDC)
+      - name: Inspect VsixPublisher UTF-16 strings
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $vssdkBin = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin"
-          $publisher = Join-Path $vssdkBin "VsixPublisher.exe"
 
-          # Inspect VsixPublisher binaries to print exact _apis/gallery routes and OIDC strings
-          $matches = Get-ChildItem -Path $vssdkBin -Filter "*.dll" -Recurse | Select-String -Pattern "_apis/gallery/[a-zA-Z0-9/_-]+" -AllMatches
-          $routes = $matches.Matches.Value | Sort-Object -Unique
-          Write-Host "Discovered Marketplace API routes: $($routes -join ', ')"
-
-          $exeMatches = Select-String -Path $publisher -Pattern "_apis/gallery/[a-zA-Z0-9/_-]+" -AllMatches
-          $exeRoutes = $exeMatches.Matches.Value | Sort-Object -Unique
-          Write-Host "Discovered EXE routes: $($exeRoutes -join ', ')"
-
-          # Also check audience strings in VsixPublisher.exe
-          $audMatches = Select-String -Path $publisher -Pattern "(marketplace\.visualstudio\.com|AzureADTokenExchange|api://[a-zA-Z0-9._-]+)" -AllMatches
-          Write-Host "Discovered audiences: $(($audMatches.Matches.Value | Sort-Object -Unique) -join ', ')"
-          
-          throw "Diagnostic stop: copy the discovered routes and audiences above"
+          $files = Get-ChildItem -Path $vssdkBin -Include "*.exe","*.dll" -Recurse
+          foreach ($f in $files) {
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+            $utf16 = [System.Text.Encoding]::Unicode.GetString($bytes)
+            $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+            
+            foreach ($text in @($utf16, $ascii)) {
+              $m = [regex]::Matches($text, '(_apis/[a-zA-Z0-9/._-]+|VsixPub0047|Federated[a-zA-Z0-9]*|audience=[a-zA-Z0-9.:/_-]+)')
+              if ($m.Count -gt 0) {
+                $vals = $m.Value | Sort-Object -Unique
+                Write-Host "$($f.Name): $($vals -join ', ')"
+              }
+            }
+          }
+          throw "Diagnostic stop: copy the output lines above"
