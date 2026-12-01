@@ -63,23 +63,20 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Inspect VsixPublisher OIDC via Reflection
+      - name: Decompile VsixPublisher OIDC method
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
 
-          # Check VsixPublisher.exe help for any URL override flags
-          & $publisher publish -?
-
-          # Load VsixPublisher assembly via .NET runtime (auto-extracts compressed single-file bundle)
-          $asm = [System.Reflection.Assembly]::LoadFrom($publisher)
-          $types = $asm.GetTypes() | Where-Object { $_.FullName -match 'Publish|Oidc|Token|Gallery' }
-          foreach ($t in $types) {
-            Write-Host "Type: $($t.FullName)"
-            $t.GetMethods([System.Reflection.BindingFlags]'Public,NonPublic,Instance,Static,DeclaredOnly') | ForEach-Object {
-              Write-Host "  Method: $($_.Name)"
-            }
+          dotnet tool install -g ilspycmd
+          $outDir = "$env:TEMP\vsixpub_src"
+          ilspycmd -p -o $outDir $publisher
+          
+          Get-ChildItem -Path $outDir -Filter "*.cs" -Recurse | Select-String -Pattern "VsixPub0047" -Context 25,10 | ForEach-Object {
+            Write-Host $_.Context.PreContext
+            Write-Host ">>> $($_.Line) <<<"
+            Write-Host $_.Context.PostContext
           }
-          throw "Diagnostic stop: copy output above"
+          throw "Diagnostic stop: copy the decompiled C# lines above"
