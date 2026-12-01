@@ -31,7 +31,7 @@ jobs:
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
-            throw "Tag '$env:GITHUB_REF_NAME' must follow semantic versioning (e.g., v1.0.5)."
+            throw "Tag '$env:GITHUB_REF_NAME' must follow semantic versioning (e.g., v1.0.17)."
           }
           echo "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -63,20 +63,40 @@ jobs:
           files: ${{ steps.find_vsix.outputs.vsix_path }}
           generate_release_notes: true
 
-      - name: Decompile VsixPublisher OIDC method
+      - name: Publish to Visual Studio Marketplace (Secretless OIDC)
         shell: pwsh
         run: |
+          $manifest = Get-Content "BigLog.Vsix.ContentAuthoring\publishManifest.json" -Raw | ConvertFrom-Json
+          $publisherName = $manifest.publisher
+
+          # 1. Request GitHub OIDC token for the Marketplace audience
+          $oidc = Invoke-RestMethod -Method Get `
+            -Uri "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)&audience=marketplace.visualstudio.com" `
+            -Headers @{
+              Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+              Accept        = "application/json"
+            }
+
+          # 2. Exchange OIDC token for short-lived Marketplace credential
+          $exchange = Invoke-RestMethod -Method Post `
+            -Uri "https://visualstudio.com" `
+            -Headers @{
+              Authorization          = "FederatedToken $($oidc.value)"
+              Accept                 = "application/json"
+              "X-Market-CI-Provider" = "github-actions"
+            } `
+            -ContentType "application/json" `
+            -Body (@{ publisherName = $publisherName } | ConvertTo-Json)
+
+          "::add-mask::$($exchange.credential)"
+
+          # 3. Publish using VsixPublisher.exe with the short-lived credential
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $publisher = Join-Path $vsPath "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
 
-          dotnet tool install -g ilspycmd
-          $outDir = "$env:TEMP\vsixpub_src"
-          ilspycmd -p -o $outDir $publisher
-          
-          Get-ChildItem -Path $outDir -Filter "*.cs" -Recurse | Select-String -Pattern "VsixPub0047" -Context 25,10 | ForEach-Object {
-            Write-Host $_.Context.PreContext
-            Write-Host ">>> $($_.Line) <<<"
-            Write-Host $_.Context.PostContext
-          }
-          throw "Diagnostic stop: copy the decompiled C# lines above"
+          & $publisher publish `
+            -payload "${{ steps.find_vsix.outputs.vsix_path }}" `
+            -publishManifest "BigLog.Vsix.ContentAuthoring\publishManifest.json" `
+            -personalAccessToken $exchange.credential `
+            -ignoreWarnings "VSIXValidatorWarning01,VSIXValidatorWarning02"
